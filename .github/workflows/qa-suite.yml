@@ -25,59 +25,62 @@ jobs:
     name: Postman API Contract (Newman)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: "20"
-          cache: "npm"
+          node-version: "24"
 
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
 
       - name: Run Newman collection
-        run: >-
-          npx newman run postman/cocytus-shop-api.postman_collection.json
-          -e postman/production.postman_environment.json
-          --env-var "baseUrl=$BASE_URL"
-          -r cli,junit,htmlextra
-          --reporter-junit-export reports/newman/junit.xml
-          --reporter-htmlextra-export reports/newman/index.html
+        run: |
+          mkdir -p reports/newman
+          npx newman run postman/cocytus-shop-api.postman_collection.json \
+            -e postman/production.postman_environment.json \
+            --env-var "baseUrl=$BASE_URL" \
+            -r cli,junit,htmlextra \
+            --reporter-junit-export reports/newman/junit.xml \
+            --reporter-htmlextra-export reports/newman/index.html
 
       - name: Upload Newman report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: newman-api-report
           path: reports/newman/
+          if-no-files-found: ignore
           retention-days: 14
 
   e2e-playwright:
     name: Playwright Storefront Smoke (Desktop & Mobile)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: "20"
-          cache: "npm"
+          node-version: "24"
 
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
 
       - name: Install Chromium browser
         run: npx playwright install --with-deps chromium
 
       - name: Execute Playwright tests
-        run: npx playwright test
+        run: |
+          mkdir -p reports/playwright
+          npx playwright test
 
       - name: Upload Playwright HTML report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: playwright-e2e-report
           path: |
             playwright-report/
             reports/playwright/
+          if-no-files-found: ignore
           retention-days: 14
