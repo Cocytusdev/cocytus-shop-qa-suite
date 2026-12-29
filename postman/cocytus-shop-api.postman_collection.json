@@ -1,0 +1,191 @@
+{
+  "info": {
+    "_postman_id": "2c8719b4-91a2-4d3e-8f12-771234902026",
+    "name": "Cocytus Shop - Storefront & REST API Smoke Suite",
+    "description": "Read-only API and availability validation suite for cocytus.shop.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Storefront Root Availability",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const maxLatency = Number(pm.environment.get('maxLatencyMs') || 5000);",
+              "pm.test('HTTP status is below 400', function () {",
+              "    pm.expect(pm.response.code).to.be.below(400);",
+              "});",
+              "pm.test('Response time is within SLA budget', function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(maxLatency);",
+              "});",
+              "pm.test('Content-Type is HTML', function () {",
+              "    pm.expect(pm.response.headers.get('Content-Type') || '').to.include('text/html');",
+              "});",
+              "pm.test('Body does not expose PHP fatal errors', function () {",
+              "    const body = pm.response.text();",
+              "    pm.expect(body).to.not.include('Fatal error:');",
+              "    pm.expect(body).to.not.include('Parse error:');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "2. WordPress REST API Discovery (/wp-json/)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Endpoint does not return 5xx server error', function () {",
+              "    pm.expect(pm.response.code).to.be.below(500);",
+              "});",
+              "if (pm.response.code === 200) {",
+              "    pm.test('Discovery payload is valid JSON with namespaces array', function () {",
+              "        const json = pm.response.json();",
+              "        pm.expect(json).to.be.an('object');",
+              "        pm.expect(json.namespaces).to.be.an('array');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/wp-json/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "wp-json",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. WooCommerce Public Store Catalog (/wc/store/v1/products)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Catalog endpoint responds without 5xx error', function () {",
+              "    pm.expect(pm.response.code).to.be.below(500);",
+              "});",
+              "if (pm.response.code === 200) {",
+              "    pm.test('Products response is a JSON array matching Store API contract', function () {",
+              "        const items = pm.response.json();",
+              "        pm.expect(items).to.be.an('array');",
+              "        items.forEach(function (product) {",
+              "            pm.expect(product).to.have.property('id');",
+              "            pm.expect(product).to.have.property('name');",
+              "            pm.expect(product).to.have.property('prices');",
+              "        });",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/wp-json/wc/store/v1/products?per_page=5",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "wp-json",
+            "wc",
+            "store",
+            "v1",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "per_page",
+              "value": "5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "4. Negative Test - Unknown Resource Handling",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns expected client error code (401/403/404)', function () {",
+              "    pm.expect([401, 403, 404]).to.include(pm.response.code);",
+              "});",
+              "pm.test('Error payload does not leak internal server paths', function () {",
+              "    const text = pm.response.text();",
+              "    pm.expect(text).to.not.include('/home/');",
+              "    pm.expect(text).to.not.include('Stack trace:');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/wp-json/wp/v2/posts/999999999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "wp-json",
+            "wp",
+            "v2",
+            "posts",
+            "999999999"
+          ]
+        }
+      }
+    }
+  ]
+}

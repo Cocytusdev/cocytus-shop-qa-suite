@@ -1,0 +1,52 @@
+name: Defect Report
+description: Structured functional, UI, or API defect report with deterministic reproduction steps
+title: "[BUG] "
+labels: ["bug", "triage"]
+body:
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - Critical (Checkout / Storefront outage)
+        - High (Broken core workflow without workaround)
+        - Medium (Functional defect with workaround)
+        - Low (Visual, copy, or minor layout issue)
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser, OS, device viewport, and target URL
+      placeholder: "Chrome 132 / Windows 11 (1280x800) - https://cocytus.shop"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Navigate to https://cocytus.shop/
+        2. ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: results
+    attributes:
+      label: Actual vs. Expected Result
+      placeholder: |
+        Actual:
+        Expected:
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs, HAR, or Visual Evidence
+      description: Attach screenshots, console errors, or HTTP status payloads

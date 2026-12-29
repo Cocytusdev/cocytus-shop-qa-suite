@@ -1,0 +1,83 @@
+name: QA Smoke & API Regression
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Target storefront URL"
+        required: false
+        default: "https://cocytus.shop"
+  schedule:
+    - cron: "0 13 * * 1"
+
+permissions:
+  contents: read
+
+env:
+  BASE_URL: ${{ github.event.inputs.base_url || 'https://cocytus.shop' }}
+
+jobs:
+  api-newman:
+    name: Postman API Contract (Newman)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run Newman collection
+        run: >-
+          npx newman run postman/cocytus-shop-api.postman_collection.json
+          -e postman/production.postman_environment.json
+          --env-var "baseUrl=$BASE_URL"
+          -r cli,junit,htmlextra
+          --reporter-junit-export reports/newman/junit.xml
+          --reporter-htmlextra-export reports/newman/index.html
+
+      - name: Upload Newman report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-api-report
+          path: reports/newman/
+          retention-days: 14
+
+  e2e-playwright:
+    name: Playwright Storefront Smoke (Desktop & Mobile)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install Chromium browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Execute Playwright tests
+        run: npx playwright test
+
+      - name: Upload Playwright HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-report
+          path: |
+            playwright-report/
+            reports/playwright/
+          retention-days: 14
