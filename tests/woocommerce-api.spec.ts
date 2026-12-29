@@ -5,7 +5,6 @@ async function fetchRestEndpoint(page: Page, path: string): Promise<APIResponse>
   let res = await page.context().request.get(path, { headers });
   const contentType = (res.headers()["content-type"] || "").toLowerCase();
 
-  // Shared-hosting WAF (Imunify360) may serve an HTML JS challenge until a page navigation establishes session cookies
   if (res.status() === 200 && contentType.includes("text/html")) {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     res = await page.context().request.get(path, { headers });
